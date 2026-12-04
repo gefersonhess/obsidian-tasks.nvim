@@ -18,6 +18,7 @@ With lazy.nvim:
   cmd = "NotesAgenda",
   opts = {
     vault = "~/notes/org",
+    exclude_dirs = { "own", "archive", "templates", "wiki", "assets" },
   },
 }
 ```
@@ -27,7 +28,7 @@ With lazy.nvim:
 | Option | Default | Meaning |
 |---|---|---|
 | `vault` | `nil` | Vault folder. When set, it always wins. |
-| `exclude_dirs` | `{ "own", "archive", "templates", "source-context", "wiki", "assets", "dashboards", "plans" }` | Vault-relative folders to skip. Setting it replaces the list. Hidden folders are always skipped. |
+| `exclude_dirs` | `{}` | Folders to skip, as paths relative to the vault root (`"archive"` skips `archive/` but not `notes/archive/`). Hidden folders such as `.git/` and `.obsidian/` are always skipped. |
 
 Without `vault`, the agenda walks up from the current file to the folder that holds `.obsidian/`,
 then falls back to the active `obsidian.nvim` workspace. If none is found it warns and stops.

@@ -71,19 +71,29 @@ test("marked sub-tasks count on their own, unmarked children do not", () => {
   assert.deepEqual(texts(tasks), ["parent", "marked child"]);
 });
 
-test("skips excluded and hidden directories", () => {
-  const files = { "keep.md": "- [ ] keep #task\n", "deep/own/kept.md": "- [ ] nested own dir is kept #task\n" };
-  for (const dir of ["own", "archive", "templates", "source-context", "wiki", "assets", "dashboards", "plans", ".pi", ".git"]) {
-    files[`${dir}/n.md`] = `- [ ] from ${dir} #task\n`;
-  }
-  files[".obsidian/n.md"] = "- [ ] from obsidian #task\n";
-  files["notes/x.txt"] = "- [ ] not markdown #task\n";
-  assert.deepEqual(texts(scan(files)), ["keep", "nested own dir is kept"]);
+test("scans every folder except hidden ones by default", () => {
+  const files = {
+    "keep.md": "- [ ] keep #task\n",
+    "archive/a.md": "- [ ] archive #task\n",
+    "own/o.md": "- [ ] own dir #task\n",
+    ".pi/n.md": "- [ ] pi #task\n",
+    ".git/n.md": "- [ ] git #task\n",
+    ".obsidian/n.md": "- [ ] obsidian #task\n",
+    "notes/x.txt": "- [ ] not markdown #task\n",
+  };
+  assert.deepEqual(texts(scan(files)), ["keep", "archive", "own dir"]);
 });
 
 test("exclude_dirs is configurable through setup", () => {
-  const files = { "own/a.md": "- [ ] own #task\n", "work/b.md": "- [ ] work #task\n", "work/sub/c.md": "- [ ] sub #task\n" };
-  assert.deepEqual(texts(scan(files, "{}", 'agenda.setup({ exclude_dirs = { "work/sub/" } })')), ["own", "work"]);
+  const files = {
+    "own/a.md": "- [ ] own #task\n",
+    "archive/a.md": "- [ ] archive #task\n",
+    "work/b.md": "- [ ] work #task\n",
+    "work/sub/c.md": "- [ ] sub #task\n",
+    "deep/own/d.md": "- [ ] nested own dir is kept #task\n",
+  };
+  const setup = 'agenda.setup({ exclude_dirs = { "own", "archive/", "work/sub/" } })';
+  assert.deepEqual(texts(scan(files, "{}", setup)), ["nested own dir is kept", "work"]);
 });
 
 test("ignores frontmatter and fenced code", () => {

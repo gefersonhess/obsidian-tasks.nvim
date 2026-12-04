@@ -11,7 +11,7 @@ local BUF_NAME = "notes://agenda"
 
 local config = {
   vault = nil,
-  exclude_dirs = { "own", "archive", "templates", "source-context", "wiki", "assets", "dashboards", "plans" },
+  exclude_dirs = {},
 }
 
 local state = { vault = nil, show_done = false, buf = nil, prev_win = nil, rows = {} }
