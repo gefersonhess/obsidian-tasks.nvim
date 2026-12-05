@@ -84,6 +84,7 @@ Rows show the task without its `#task` tag. The note keeps it.
 | Key | Action |
 |---|---|
 | `Enter` | Open the note at the task, in the window you came from (toggles the fold on group rows) |
+| `e` | Edit the note in a floating window, cursor on the task. `q` closes it; saving or closing refreshes the agenda |
 | `t` | Mark an open task done; reopen a done or cancelled one |
 | `s` | Cycle `[ ]` → `[/]` → `[h]` → `[b]` → `[ ]` (does nothing on done tasks) |
 | `d` | Show or hide done and cancelled tasks |
