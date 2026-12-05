@@ -431,6 +431,50 @@ local function jump()
   vim.cmd("normal! zv")
 end
 
+local function edit_in_float()
+  local task = task_under_cursor()
+  if not task then
+    return
+  end
+  local buf = loaded_buf(task.path) or vim.fn.bufadd(task.path)
+  local width = math.floor(vim.o.columns * 0.8)
+  local height = math.floor(vim.o.lines * 0.8)
+  local win = api.nvim_open_win(buf, true, {
+    relative = "editor",
+    width = width,
+    height = height,
+    row = math.floor((vim.o.lines - height) / 2),
+    col = math.floor((vim.o.columns - width) / 2),
+    border = "rounded",
+    title = " " .. task.rel .. " ",
+    title_pos = "center",
+  })
+  vim.bo[buf].buflisted = true
+  local lnum = locate(api.nvim_buf_get_lines(buf, 0, -1, false), task) or task.lnum
+  api.nvim_win_set_cursor(win, { math.min(lnum, api.nvim_buf_line_count(buf)), 0 })
+  vim.cmd("normal! zv")
+  vim.keymap.set("n", "q", "<cmd>close<cr>", { buffer = buf, nowait = true, desc = "Agenda: close note" })
+
+  local group = api.nvim_create_augroup("ObsidianTasksFloat", { clear = true })
+  api.nvim_create_autocmd("BufWritePost", {
+    group = group,
+    buffer = buf,
+    callback = function()
+      render(true)
+    end,
+  })
+  api.nvim_create_autocmd("WinClosed", {
+    group = group,
+    pattern = tostring(win),
+    once = true,
+    callback = function()
+      api.nvim_del_augroup_by_id(group)
+      pcall(vim.keymap.del, "n", "q", { buffer = buf })
+      render(true)
+    end,
+  })
+end
+
 local function close()
   if #api.nvim_tabpage_list_wins(0) > 1 then
     api.nvim_win_close(0, false)
@@ -442,6 +486,7 @@ end
 local HELP = {
   "Agenda keys:",
   "  <CR>  open the task in its note",
+  "  e     edit the note in a floating window",
   "  t     toggle done",
   "  s     cycle [ ] → [/] → [h] → [b]",
   "  d     show or hide done and cancelled",
@@ -466,6 +511,7 @@ local function ensure_buf()
     vim.keymap.set("n", lhs, fn, { buffer = buf, nowait = true, silent = true, desc = desc })
   end
   map("<CR>", jump, "Agenda: open task")
+  map("e", edit_in_float, "Agenda: edit note in a float")
   map("t", function()
     change(toggle)
   end, "Agenda: toggle done")
@@ -554,7 +600,7 @@ function M.open(vault_root)
     state.prev_win = current
     api.nvim_set_current_win(win)
   end
-  local wo = vim.wo[win]
+  local wo = vim.opt_local
   wo.foldmethod = "manual"
   wo.foldenable = true
   wo.foldtext = [[substitute(getline(v:foldstart), '▾', '▸', '')]]

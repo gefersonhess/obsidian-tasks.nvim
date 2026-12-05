@@ -256,3 +256,69 @@ test("q closes the agenda window", () => {
   const { res } = check(vault, 'agenda.open(VAULT)\nkeys("q")\nreturn { #vim.api.nvim_list_wins(), vim.bo.filetype }');
   assert.deepEqual(res, [1, ""]);
 });
+
+test("e edits the source note in a floating window at the task line", () => {
+  const vault = makeVault(SAMPLE);
+  const { res } = check(
+    vault,
+    `
+local agenda_buf = vim.api.nvim_get_current_buf()
+agenda.open(VAULT)
+local agenda_win = vim.api.nvim_get_current_win()
+keys("zR")
+vim.api.nvim_win_set_cursor(0, { row_of("Add polling"), 0 })
+keys("e")
+local float = vim.api.nvim_get_current_win()
+return {
+  relative = vim.api.nvim_win_get_config(float).relative,
+  name = vim.api.nvim_buf_get_name(0),
+  line = vim.api.nvim_win_get_cursor(0)[1],
+  buftype = vim.bo.buftype,
+  modifiable = vim.bo.modifiable,
+  wrap = vim.wo.wrap,
+  global_wrap = vim.go.wrap,
+  agenda_visible = vim.api.nvim_win_is_valid(agenda_win) and vim.bo[vim.api.nvim_win_get_buf(agenda_win)].modifiable == false,
+}`,
+  );
+  assert.deepEqual(res, {
+    relative: "editor",
+    name: `${vault}/notes/kms.md`,
+    line: 3,
+    buftype: "",
+    modifiable: true,
+    wrap: true,
+    global_wrap: true,
+    agenda_visible: true,
+  });
+});
+
+test("saving or closing the floating note refreshes the agenda", () => {
+  const vault = makeVault(SAMPLE);
+  const { res } = check(
+    vault,
+    `
+agenda.open(VAULT)
+local agenda_win = vim.api.nvim_get_current_win()
+keys("zR")
+vim.api.nvim_win_set_cursor(0, { row_of("Add polling"), 0 })
+keys("e")
+local note = vim.api.nvim_get_current_buf()
+vim.api.nvim_set_current_line("- [b] Add webhooks #task")
+vim.cmd("write")
+local after_save = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(agenda_win), 0, -1, false)
+vim.fn.writefile({ "- [/] new from disk #task" }, VAULT .. "/todo.md")
+keys("q")
+return {
+  after_save = after_save,
+  after_close = lines(),
+  back_in_agenda = vim.api.nvim_get_current_win() == agenda_win,
+  windows = #vim.api.nvim_list_wins(),
+  note_q = vim.api.nvim_buf_call(note, function() return vim.fn.maparg("q", "n") end),
+}`,
+  );
+  assert.ok(res.after_save.includes("      [b] Add webhooks"));
+  assert.ok(res.after_close.includes("      [/] new from disk"));
+  assert.equal(res.back_in_agenda, true);
+  assert.equal(res.windows, 2);
+  assert.equal(res.note_q, "", "q is not left mapped in the note");
+});
